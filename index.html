@@ -252,7 +252,8 @@ body {
     <button class="btn btn-outline" onclick="openPlayerSetup()">👥 玩家设置</button>
     <button class="btn btn-outline" onclick="openTileEditor()">🗺 编辑棋盘</button>
     <button class="btn btn-outline" onclick="openEventEditor()">📝 编辑事件</button>
-    <button class="btn btn-accent" onclick="resetGame()">🔄 新游戏</button>
+    <button class="btn btn-outline" onclick="openCommandEditor()">⚡ 格子指令</button>
+	    <button class="btn btn-accent" onclick="resetGame()">🔄 新游戏</button>
   </div>
 </div>
 
@@ -283,6 +284,11 @@ body {
 </div>
 
 <!-- Event Editor -->
+<!-- Command Editor -->
+<div class="modal-overlay" id="commandEditorOverlay">
+  <div class="modal" id="commandEditorModal"></div>
+</div>
+
 <div class="modal-overlay" id="eventEditorOverlay">
   <div class="modal" id="eventEditorModal"></div>
 </div>
@@ -304,13 +310,13 @@ let diceValue = 0, gameOver = false, pendingAction = null;
 
 function getDefaultTiles() {
   return [
-    {id:0,type:"start",name:"起点",desc:"经过获得¥300"},{id:1,type:"property",name:"小卖部",price:60,rent:20,group:"A",desc:""},{id:2,type:"event",name:"随机事件",desc:""},{id:3,type:"property",name:"奶茶店",price:80,rent:30,group:"A",desc:""},{id:4,type:"tax",name:"税费",price:100,rent:0,group:"",desc:""},{id:5,type:"property",name:"网咖",price:120,rent:50,group:"B",desc:""},{id:6,type:"property",name:"书店",price:140,rent:60,group:"B",desc:""},{id:7,type:"event",name:"随机事件",desc:""},{id:8,type:"property",name:"健身房",price:180,rent:80,group:"B",desc:""},{id:9,type:"property",name:"电影院",price:220,rent:100,group:"C",desc:""},{id:10,type:"property",name:"火锅店",price:260,rent:120,group:"C",desc:""},{id:11,type:"event",name:"随机事件",desc:""},{id:12,type:"jail",name:"监狱",desc:"只是路过"},{id:13,type:"property",name:"商场",price:300,rent:140,group:"C",desc:""},{id:14,type:"property",name:"游乐园",price:340,rent:160,group:"D",desc:""},{id:15,type:"property",name:"滑雪场",price:380,rent:180,group:"D",desc:""},{id:16,type:"tax",name:"税费",price:160,rent:0,group:"",desc:""},{id:17,type:"property",name:"度假村",price:420,rent:200,group:"D",desc:""},{id:18,type:"property",name:"科技园",price:460,rent:220,group:"E",desc:""},{id:19,type:"property",name:"软件公司",price:500,rent:250,group:"E",desc:""},{id:20,type:"event",name:"随机事件",desc:""},{id:21,type:"property",name:"研发中心",price:550,rent:280,group:"E",desc:""},{id:22,type:"property",name:"电视台",price:600,rent:310,group:"F",desc:""},{id:23,type:"event",name:"随机事件",desc:""},{id:24,type:"gotojail",name:"进监狱",desc:"直接进监狱！"},{id:25,type:"property",name:"唱片公司",price:650,rent:340,group:"F",desc:""},{id:26,type:"tax",name:"税费",price:200,rent:0,group:"",desc:""},{id:27,type:"property",name:"影视基地",price:700,rent:370,group:"F",desc:""},{id:28,type:"property",name:"直播公司",price:740,rent:400,group:"G",desc:""},{id:29,type:"property",name:"电商平台",price:780,rent:430,group:"G",desc:""},{id:30,type:"event",name:"随机事件",desc:""},{id:31,type:"property",name:"物流中心",price:820,rent:460,group:"G",desc:""},{id:32,type:"property",name:"航空公司",price:860,rent:490,group:"H",desc:""},{id:33,type:"property",name:"港口码头",price:900,rent:520,group:"H",desc:""},{id:34,type:"tax",name:"税费",price:240,rent:0,group:"",desc:""},{id:35,type:"property",name:"五星酒店",price:950,rent:550,group:"H",desc:""},{id:36,type:"free",name:"免费停车",desc:"休息一下"},{id:37,type:"property",name:"国际银行",price:1000,rent:600,group:"I",desc:""},{id:38,type:"property",name:"证券交易所",price:1060,rent:640,group:"I",desc:""},{id:39,type:"event",name:"随机事件",desc:""},{id:40,type:"property",name:"石油公司",price:1120,rent:680,group:"I",desc:""},{id:41,type:"property",name:"钻石矿场",price:1180,rent:720,group:"J",desc:""},{id:42,type:"property",name:"金矿集团",price:1240,rent:760,group:"J",desc:""},{id:43,type:"event",name:"随机事件",desc:""},{id:44,type:"property",name:"宇宙空间站",price:1300,rent:800,group:"J",desc:""},{id:45,type:"tax",name:"税费",price:280,rent:0,group:"",desc:""},{id:46,type:"event",name:"随机事件",desc:""},{id:47,type:"end",name:"👑 终点",desc:"到达终点！"},
+    {id:0,type:"start",name:"起点",desc:"经过获得¥300",command:"",commandValue:0},{id:1,type:"property",name:"小卖部",price:60,rent:20,group:"A",desc:"",command:"",commandValue:0},{id:2,type:"event",name:"随机事件",desc:"",command:"",commandValue:0},{id:3,type:"property",name:"奶茶店",price:80,rent:30,group:"A",desc:"",command:"",commandValue:0},{id:4,type:"tax",name:"税费",price:100,rent:0,group:"",desc:"",command:"",commandValue:0},{id:5,type:"property",name:"网咖",price:120,rent:50,group:"B",desc:"",command:"",commandValue:0},{id:6,type:"property",name:"书店",price:140,rent:60,group:"B",desc:"",command:"",commandValue:0},{id:7,type:"event",name:"随机事件",desc:"",command:"",commandValue:0},{id:8,type:"property",name:"健身房",price:180,rent:80,group:"B",desc:"",command:"",commandValue:0},{id:9,type:"property",name:"电影院",price:220,rent:100,group:"C",desc:"",command:"",commandValue:0},{id:10,type:"property",name:"火锅店",price:260,rent:120,group:"C",desc:"",command:"",commandValue:0},{id:11,type:"event",name:"随机事件",desc:"",command:"",commandValue:0},{id:12,type:"jail",name:"监狱",desc:"只是路过",command:"",commandValue:0},{id:13,type:"property",name:"商场",price:300,rent:140,group:"C",desc:"",command:"",commandValue:0},{id:14,type:"property",name:"游乐园",price:340,rent:160,group:"D",desc:"",command:"",commandValue:0},{id:15,type:"property",name:"滑雪场",price:380,rent:180,group:"D",desc:"",command:"",commandValue:0},{id:16,type:"tax",name:"税费",price:160,rent:0,group:"",desc:"",command:"",commandValue:0},{id:17,type:"property",name:"度假村",price:420,rent:200,group:"D",desc:"",command:"",commandValue:0},{id:18,type:"property",name:"科技园",price:460,rent:220,group:"E",desc:"",command:"",commandValue:0},{id:19,type:"property",name:"软件公司",price:500,rent:250,group:"E",desc:"",command:"",commandValue:0},{id:20,type:"event",name:"随机事件",desc:"",command:"",commandValue:0},{id:21,type:"property",name:"研发中心",price:550,rent:280,group:"E",desc:"",command:"",commandValue:0},{id:22,type:"property",name:"电视台",price:600,rent:310,group:"F",desc:"",command:"",commandValue:0},{id:23,type:"event",name:"随机事件",desc:"",command:"",commandValue:0},{id:24,type:"gotojail",name:"进监狱",desc:"直接进监狱！",command:"",commandValue:0},{id:25,type:"property",name:"唱片公司",price:650,rent:340,group:"F",desc:"",command:"",commandValue:0},{id:26,type:"tax",name:"税费",price:200,rent:0,group:"",desc:"",command:"",commandValue:0},{id:27,type:"property",name:"影视基地",price:700,rent:370,group:"F",desc:"",command:"",commandValue:0},{id:28,type:"property",name:"直播公司",price:740,rent:400,group:"G",desc:"",command:"",commandValue:0},{id:29,type:"property",name:"电商平台",price:780,rent:430,group:"G",desc:"",command:"",commandValue:0},{id:30,type:"event",name:"随机事件",desc:"",command:"",commandValue:0},{id:31,type:"property",name:"物流中心",price:820,rent:460,group:"G",desc:"",command:"",commandValue:0},{id:32,type:"property",name:"航空公司",price:860,rent:490,group:"H",desc:"",command:"",commandValue:0},{id:33,type:"property",name:"港口码头",price:900,rent:520,group:"H",desc:"",command:"",commandValue:0},{id:34,type:"tax",name:"税费",price:240,rent:0,group:"",desc:"",command:"",commandValue:0},{id:35,type:"property",name:"五星酒店",price:950,rent:550,group:"H",desc:"",command:"",commandValue:0},{id:36,type:"free",name:"免费停车",desc:"休息一下",command:"",commandValue:0},{id:37,type:"property",name:"国际银行",price:1000,rent:600,group:"I",desc:"",command:"",commandValue:0},{id:38,type:"property",name:"证券交易所",price:1060,rent:640,group:"I",desc:"",command:"",commandValue:0},{id:39,type:"event",name:"随机事件",desc:"",command:"",commandValue:0},{id:40,type:"property",name:"石油公司",price:1120,rent:680,group:"I",desc:"",command:"",commandValue:0},{id:41,type:"property",name:"钻石矿场",price:1180,rent:720,group:"J",desc:"",command:"",commandValue:0},{id:42,type:"property",name:"金矿集团",price:1240,rent:760,group:"J",desc:"",command:"",commandValue:0},{id:43,type:"event",name:"随机事件",desc:"",command:"",commandValue:0},{id:44,type:"property",name:"宇宙空间站",price:1300,rent:800,group:"J",desc:"",command:"",commandValue:0},{id:45,type:"tax",name:"税费",price:280,rent:0,group:"",desc:"",command:"",commandValue:0},{id:46,type:"event",name:"随机事件",desc:"",command:"",commandValue:0},{id:47,type:"end",name:"👑 终点",desc:"到达终点！",command:"",commandValue:0},
   ];
 }
 
 function getDefaultEvents() {
   return [
-    {id:1,name:"中了彩票",desc:"恭喜！中了大奖",type:"bonus",value:500},{id:2,name:"医疗账单",desc:"需要支付医疗费",type:"penalty",value:300},{id:3,name:"生日红包",desc:"大家给你发红包",type:"bonus",value:200},{id:4,name:"修车费用",desc:"车子坏了",type:"penalty",value:200},{id:5,name:"投资分红",desc:"理财产品分红",type:"bonus",value:400},{id:6,name:"缴纳罚款",desc:"违章罚款",type:"penalty",value:150},{id:7,name:"前进4步",desc:"向前走4步",type:"move",value:4},{id:8,name:"后退3步",desc:"后退3步",type:"move",value:-3},{id:9,name:"直接入狱",desc:"被举报了",type:"jail",value:0},{id:10,name:"获得奖金",desc:"年度最佳员工",type:"bonus",value:600},{id:11,name:"请客吃饭",desc:"被拉去请客",type:"penalty",value:100},{id:12,name:"前进6步",desc:"搭了顺风车",type:"move",value:6},{id:13,name:"捡到钱包",desc:"路边捡到的",type:"bonus",value:150},{id:14,name:"股票大涨",desc:"投资翻倍",type:"bonus",value:800},{id:15,name:"手机丢了",desc:"要买新手机",type:"penalty",value:350},{id:16,name:"前进2步",desc:"抄了近道",type:"move",value:2},
+    {id:1,name:"中了彩票",desc:"恭喜！中了大奖",type:"bonus",value:500,command:"",commandValue:0},{id:2,name:"医疗账单",desc:"需要支付医疗费",type:"penalty",value:300,command:"",commandValue:0},{id:3,name:"生日红包",desc:"大家给你发红包",type:"bonus",value:200,command:"",commandValue:0},{id:4,name:"修车费用",desc:"车子坏了",type:"penalty",value:200,command:"",commandValue:0},{id:5,name:"投资分红",desc:"理财产品分红",type:"bonus",value:400,command:"",commandValue:0},{id:6,name:"缴纳罚款",desc:"违章罚款",type:"penalty",value:150,command:"",commandValue:0},{id:7,name:"前进4步",desc:"向前走4步",type:"move",value:4,command:"",commandValue:0},{id:8,name:"后退3步",desc:"后退3步",type:"move",value:-3,command:"",commandValue:0},{id:9,name:"直接入狱",desc:"被举报了",type:"jail",value:0,command:"",commandValue:0},{id:10,name:"获得奖金",desc:"年度最佳员工",type:"bonus",value:600,command:"",commandValue:0},{id:11,name:"请客吃饭",desc:"被拉去请客",type:"penalty",value:100,command:"",commandValue:0},{id:12,name:"前进6步",desc:"搭了顺风车",type:"move",value:6,command:"",commandValue:0},{id:13,name:"捡到钱包",desc:"路边捡到的",type:"bonus",value:150,command:"",commandValue:0},{id:14,name:"股票大涨",desc:"投资翻倍",type:"bonus",value:800,command:"",commandValue:0},{id:15,name:"手机丢了",desc:"要买新手机",type:"penalty",value:350,command:"",commandValue:0},{id:16,name:"前进2步",desc:"抄了近道",type:"move",value:2,command:"",commandValue:0},
   ];
 }
 
@@ -325,7 +331,7 @@ function loadTiles(){
   if(s){try{const a=JSON.parse(s);if(Array.isArray(a)&&a.length===48)return a;}catch(e){}}
   return getDefaultTiles();
 }
-function saveTiles(){localStorage.setItem('monopoly_tiles_v2',JSON.stringify(tiles.map(t=>({id:t.id,type:t.type,name:t.name,price:t.price||0,rent:t.rent||0,group:t.group||'',desc:t.desc||''}))));}
+function saveTiles(){localStorage.setItem('monopoly_tiles_v2',JSON.stringify(tiles.map(t=>({id:t.id,type:t.type,name:t.name,price:t.price||0,rent:t.rent||0,group:t.group||'',desc:t.desc||'',command:t.command||'',commandValue:t.commandValue||0}))));}
 function loadEvents(){
   const s=localStorage.getItem('monopoly_events_v2');
   if(s){try{return JSON.parse(s);}catch(e){}}
@@ -424,6 +430,94 @@ function showToast(msg){const e=document.querySelector('.toast');if(e)e.remove()
 
 // ═══════════════════════ GAME LOGIC ═══════════════
 
+
+  // ═══════════════════════ COMMAND EDITOR ═══════════════
+
+  const COMMANDS = { none:'无指令', move:'移动步数', bonus:'获得奖金', penalty:'扣除罚金', jail:'直接入狱' };
+
+  function openCommandEditor() {
+    document.getElementById('commandEditorOverlay').classList.add('show');
+    renderCommandList();
+  }
+  function closeCommandEditor() {
+    document.getElementById('commandEditorOverlay').classList.remove('show');
+    saveTiles(); renderAll(); showToast('✅ 指令已保存');
+  }
+  function renderCommandList() {
+    const m = document.getElementById('commandEditorModal');
+    m.innerHTML = '<h3>⚡ 格子自定义指令</h3>' +
+      '<p style="color:var(--text2);font-size:.7rem;margin-bottom:8px">给任意格子绑定指令，走到时自动触发。优先于格子的默认效果。</p>' +
+      '<div style="max-height:55vh;overflow-y:auto">' +
+      tiles.map(t => {
+        const cmd = t.command || 'none';
+        const cmdLabel = COMMANDS[cmd] || '无指令';
+        const v = t.commandValue || 0;
+        let detail = '';
+        if (cmd === 'move') detail = v > 0 ? '前进'+v+'步' : '后退'+Math.abs(v)+'步';
+        else if (cmd === 'bonus') detail = '+¥'+v;
+        else if (cmd === 'penalty') detail = '-¥'+v;
+        else if (cmd === 'jail') detail = '入狱';
+        const activeClass = cmd !== 'none' ? ' style="border-left:3px solid var(--accent);"' : '';
+        return '<div class="tile-edit-item"'+activeClass+' onclick="editTileCommand('+t.id+')">' +
+          '<span class="te-id">#'+t.id+'</span>' +
+          '<span class="te-name">'+escapeHtml(t.name)+'</span>' +
+          '<span class="te-type" style="background:'+(cmd!=='none'?'var(--primary)':'#222')+'">'+cmdLabel+'</span>' +
+          (detail ? '<span class="te-detail">'+detail+'</span>' : '') +
+          '</div>';
+      }).join('') + '</div>' +
+      '<div id="cmdEditForm" style="display:none;margin-top:8px;padding:10px;background:#0d1228;border-radius:10px"></div>' +
+      '<div class="btn-row">' +
+        '<button class="btn btn-outline" onclick="resetAllCommands()">🔄 清除全部</button>' +
+        '<button class="btn btn-primary" onclick="closeCommandEditor()">✅ 完成</button>' +
+      '</div>';
+  }
+  function editTileCommand(id) {
+    const t = tiles[id], f = document.getElementById('cmdEditForm');
+    f.style.display = 'block';
+    const cur = t.command || 'none';
+    f.innerHTML = '<h4 style="color:var(--accent);margin-bottom:6px">#'+id+' '+escapeHtml(t.name)+'</h4>' +
+      '<label>指令类型</label>' +
+      '<select id="cmdType" onchange="onCmdTypeChange()">' +
+        Object.entries(COMMANDS).map(function(kv) { return '<option value="'+kv[0]+'" '+(cur===kv[0]?'selected':'')+'>'+kv[1]+'</option>'; }).join('') +
+      '</select>' +
+      '<div id="cmdValRow" style="display:'+(cur==='none'||cur==='jail'?'none':'')+'">' +
+        '<label id="cmdValLabel">'+(cur==='move'?'步数 (正=前进, 负=后退)':'金额')+'</label>' +
+        '<input id="cmdValue" type="number" value="'+(t.commandValue||0)+'" style="width:100%">' +
+      '</div>' +
+      '<div class="btn-row">' +
+        '<button class="btn btn-primary" onclick="saveTileCommand('+id+')">💾 保存</button>' +
+        '<button class="btn btn-outline" onclick="cancelCmdEdit()">取消</button>' +
+      '</div>';
+    f.scrollIntoView({behavior:'smooth'});
+  }
+  function onCmdTypeChange() {
+    const tp = document.getElementById('cmdType').value;
+    const row = document.getElementById('cmdValRow');
+    const lbl = document.getElementById('cmdValLabel');
+    if (tp === 'none' || tp === 'jail') row.style.display = 'none';
+    else {
+      row.style.display = '';
+      lbl.textContent = tp === 'move' ? '步数 (正=前进, 负=后退)' : '金额';
+    }
+  }
+  function saveTileCommand(id) {
+    const t = tiles[id];
+    t.command = document.getElementById('cmdType').value;
+    t.commandValue = t.command === 'jail' || t.command === 'none' ? 0 : (parseInt(document.getElementById('cmdValue').value) || 0);
+    document.getElementById('cmdEditForm').style.display = 'none';
+    saveTiles();
+    renderCommandList();
+    showToast('✅ #'+id+' 指令已更新');
+  }
+  function cancelCmdEdit() { document.getElementById('cmdEditForm').style.display = 'none'; }
+  function resetAllCommands() {
+    tiles.forEach(function(t) { t.command = ''; t.commandValue = 0; });
+    saveTiles();
+    document.getElementById('cmdEditForm').style.display = 'none';
+    renderCommandList();
+    showToast('🔄 全部指令已清除');
+  }
+
 function initGame(){
   tiles=loadTiles(); events=loadEvents(); tiles.forEach(t=>{t.owner=-1;});
   players=playerConfigs.map((pc,i)=>({id:i,name:pc.name,emoji:pc.emoji,isHuman:pc.isHuman,money:START_MONEY,position:0,inJail:false,jailTurns:0,bankrupt:false,finished:false}));
@@ -462,6 +556,10 @@ function movePlayer(cp,steps){
 }
 
 function handleLanding(cp,tile){
+  if(tile.command && tile.command !== 'none'){
+    executeTileCommand(cp, tile);
+    return;
+  }
   switch(tile.type){
     case TILE_TYPES.START:case TILE_TYPES.FREE:addLog(`😊 ${cp.name} 在 ${tile.name}`);endPlayerAction();break;
     case TILE_TYPES.PROPERTY:handleProperty(cp,tile);break;
@@ -471,6 +569,48 @@ function handleLanding(cp,tile){
     case TILE_TYPES.JAIL:addLog(`👀 ${cp.name} 路过监狱`);endPlayerAction();break;
     case TILE_TYPES.END:addLog(`🏁 ${cp.name} 在终点`);endPlayerAction();break;
   }
+}
+
+function executeTileCommand(cp, tile){
+  const cmd = tile.command, v = tile.commandValue || 0;
+  addLog(`⚡ ${cp.name} 触发指令: ${tile.name}`);
+  switch(cmd){
+    case 'bonus':
+      cp.money += v;
+      addLog(`  ✅ +¥${v} (当前 ¥${cp.money})`);
+      break;
+    case 'penalty':
+      cp.money -= v;
+      addLog(`  ❌ -¥${v} (当前 ¥${cp.money})`);
+      break;
+    case 'move':
+      const np = cp.position + v;
+      if(np >= FINISH_TILE){
+        cp.position = FINISH_TILE;
+        cp.money += FINISH_BONUS;
+        cp.finished = true;
+        addLog(`  🏆 直接冲到终点！`);
+        renderAll();
+        checkWinCondition();
+        return;
+      }
+      if(np < 0) cp.position = 0;
+      else cp.position = np;
+      const dir = v > 0 ? '前进' : '后退';
+      addLog(`  🚶 ${dir}${Math.abs(v)}步 → [${tiles[cp.position].name}]`);
+      if(v > 0 && cp.position >= 0 && cp.position - v < 0){
+        cp.money += PASS_START_BONUS;
+        addLog(`  💰 经过起点 +¥${PASS_START_BONUS}`);
+      }
+      renderAll();
+      handleLanding(cp, tiles[cp.position]);
+      return;
+    case 'jail':
+      sendToJail(cp);
+      break;
+  }
+  if(cp.money < 0) handleBankruptcy(cp);
+  endPlayerAction();
 }
 
 function handleProperty(cp,tile){
@@ -553,7 +693,7 @@ function resetEvents(){events=getDefaultEvents();saveEvents();renderEventList();
 
 function escapeHtml(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 
-['tileEditorOverlay','eventEditorOverlay','playerSetupOverlay'].forEach(id=>{document.getElementById(id).addEventListener('click',function(e){if(e.target===this){this.classList.remove('show');if(id==='tileEditorOverlay'){saveTiles();renderAll();}}});});
+['tileEditorOverlay','eventEditorOverlay','commandEditorOverlay','playerSetupOverlay'].forEach(id=>{document.getElementById(id).addEventListener('click',function(e){if(e.target===this){this.classList.remove('show');if(id==='tileEditorOverlay'){saveTiles();renderAll();}}});});
 
 // ═══════════════════════ INIT ═══════════════
 
