@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>🎲 大富翁</title>
+<style>
+:root {
+  --bg: #1a1a2e; --surface: #1e2d4a; --primary: #e94560; --accent: #f5c518;
+  --text: #fff; --text2: #bbb;
+  --tile-size: min(12vw, 82px);
+  --danger: #e94560; --success: #2ecc71; --info: #3498db;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  font-family: "Microsoft YaHei","PingFang SC",sans-serif;
+  background: #12122a; color: var(--text);
+  min-height: 100vh; display: flex; flex-direction: column; align-items: center;
+}
+
+/* ── Header ── */
+.header {
+  width: 100%; padding: 10px 14px; display: flex; align-items: center;
+  justify-content: space-between; background: #1a1a3a;
+  border-bottom: 2px solid var(--primary); position: sticky; top:0; z-index:100;
+  flex-wrap: wrap; gap: 6px;
+}
+.header h1 { font-size: 1.3rem; color: var(--accent); font-weight: 900; }
+.header .btn-group { display: flex; gap: 5px; flex-wrap: wrap; }
+.btn {
+  padding: 9px 18px; border: none; border-radius: 8px;
+  font-size: 0.82rem; cursor: pointer; font-weight: bold; transition: all .15s;
+  white-space: nowrap;
+}
+.btn:active { transform: scale(0.96); }
+.btn-primary { background: var(--primary); color: #fff; }
+.btn-accent { background: var(--accent); color: #000; font-size: 0.9rem; padding: 10px 22px; }
+.btn-outline { background: transparent; border: 2px solid var(--accent); color: var(--accent); }
+.btn-danger { background: transparent; border: 2px solid var(--danger); color: var(--danger); }
+.btn-sm { padding: 5px 10px; font-size: 0.7rem; }
+
+/* ── Board ── */
+.board-container {
+  padding: 12px; display: flex; justify-content: center;
+  overflow-x: auto; -webkit-overflow-scrolling: touch;
+  max-width: 100vw;
+}
+.board {
+  display: grid;
+  grid-template-columns: repeat(18, var(--tile-size));
+  grid-template-rows: repeat(8, var(--tile-size));
+  gap: 3px;
+  background: #0a0a20;
+  padding: 3px;
+  border-radius: 4px;
+}
+
+/* ── Tiles ── */
+.tile {
+  position: relative;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  font-size: 0.55rem; text-align: center;
+  width: var(--tile-size); height: var(--tile-size);
+  cursor: default; overflow: hidden;
+  border-radius: 3px;
+  border: 1px solid rgba(255,255,255,0.06);
+}
+.tile .tile-icon { font-size: 0.7rem; line-height: 1; margin-bottom: 2px; }
+.tile .tile-name { font-weight: 700; line-height: 1.2; font-size: 0.55rem; }
+.tile .tile-price { color: #ffe066; font-size: 0.5rem; font-weight: bold; margin-top: 1px; }
+.tile .tile-owner {
+  position: absolute; bottom: 2px; left: 10%; width: 80%; height: 4px; border-radius: 2px;
+}
+
+/* Tile types - clean flat colors */
+.tile-start { background: #1a7a3a; }
+.tile-jail { background: #4a5568; }
+.tile-gotojail { background: #a02020; }
+.tile-free { background: #c07010; }
+.tile-property { background: #1c2d50; }
+.tile-event { background: #5c2080; }
+.tile-tax { background: #881010; }
+.tile-end { background: #daa520; color: #000; }
+
+/* Property color bars */
+.prop-A { border-top: 4px solid #b366ff; }
+.prop-B { border-top: 4px solid #4da6ff; }
+.prop-C { border-top: 4px solid #33cc66; }
+.prop-D { border-top: 4px solid #ffe633; }
+.prop-E { border-top: 4px solid #ff9933; }
+.prop-F { border-top: 4px solid #ff4d4d; }
+.prop-G { border-top: 4px solid #1ad1a3; }
+.prop-H { border-top: 4px solid #ff4d94; }
+.prop-I { border-top: 4px solid #33ccff; }
+.prop-J { border-top: 4px solid #ff6633; }
+
+/* ── Player tokens ── */
+.tokens-on-tile {
+  display:flex; gap:2px; flex-wrap:wrap; justify-content:center;
+  position:absolute; bottom:7px;
+}
+.token-dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  border: 1px solid rgba(255,255,255,0.5);
+}
+
+/* ── Center dashboard ── */
+.center-dash {
+  grid-row:2/8; grid-column:2/18;
+  background: #16203a;
+  border-radius: 10px;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  gap: 10px; padding: 14px;
+}
+
+/* ── Dice ── */
+.dice-area { display: flex; gap: 14px; align-items: center; }
+.dice {
+  width: 76px; height: 76px;
+  background: #f0f0f0; color: #000;
+  border-radius: 10px;
+  display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr);
+  padding: 10px;
+  border: 2px solid #ccc;
+}
+.dice.rolling { animation: rollDice 0.5s ease-out; }
+@keyframes rollDice {
+  0% { transform: rotate(0deg) scale(0.8); }
+  50% { transform: rotate(180deg) scale(1.15); }
+  100% { transform: rotate(360deg) scale(1); }
+}
+.dice-dot {
+  width: 14px; height: 14px; background: #222;
+  border-radius: 50%; align-self: center; justify-self: center;
+  display: none;
+}
+.dice-dot.show { display: block; }
+
+/* ── Player cards ── */
+.players-panel {
+  width: 100%; max-width: 750px; display: flex; gap: 8px; padding: 4px 12px;
+  overflow-x: auto; flex-wrap: wrap; justify-content: center;
+}
+.player-card {
+  flex: 1; min-width: 105px; max-width: 170px;
+  background: var(--surface); border-radius: 10px;
+  padding: 12px; text-align: center;
+  border: 2px solid rgba(255,255,255,0.08);
+}
+.player-card.active { border-color: var(--accent); }
+.player-card.finished { border-color: #ffd700; }
+.player-card.bankrupt { opacity: 0.25; }
+.player-card .p-emoji { font-size: 1.8rem; }
+.player-card .p-name { font-weight: bold; font-size: 0.85rem; margin: 2px 0; }
+.player-card .p-tag { font-size: 0.6rem; padding: 2px 10px; border-radius: 8px; display: inline-block; margin: 2px 0; }
+.p-tag-human { background: var(--success); color: #fff; }
+.p-tag-ai { background: var(--info); color: #fff; }
+.player-card .p-money { color: var(--accent); font-size: 0.9rem; font-weight: bold; }
+.player-card .p-props { color: var(--text2); font-size: 0.62rem; margin-top: 3px; }
+.player-card .p-status { font-size: 0.65rem; padding: 3px 10px; border-radius: 8px; margin-top: 4px; display: inline-block; }
+.p-finished { background: #ffd700; color: #000; font-weight: bold; }
+.p-bankrupt { background: #555; color: #aaa; }
+
+/* ── Log ── */
+.log-area {
+  width: 100%; max-width: 750px; height: 100px;
+  background: #111830; border-radius: 10px; padding: 10px; overflow-y: auto;
+  margin: 6px 12px; font-size: 0.78rem; color: var(--text2);
+}
+.log-area .log-item { padding: 2px 0; border-bottom: 1px solid rgba(255,255,255,.04); }
+
+/* ── Action bar ── */
+.action-bar { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; padding: 8px 12px; }
+
+/* ── Modals ── */
+.modal-overlay {
+  display: none; position: fixed; inset: 0; background: rgba(0,0,0,.8);
+  z-index: 200; align-items: center; justify-content: center;
+}
+.modal-overlay.show { display: flex; }
+.modal {
+  background: #1a2040; border-radius: 14px; padding: 18px;
+  max-width: 520px; width: 92%; max-height: 85vh; overflow-y: auto;
+}
+.modal h3 { color: var(--accent); margin-bottom: 10px; font-size: 1rem; }
+.modal label { display: block; color: var(--text2); font-size: 0.72rem; margin: 6px 0 2px; }
+.modal input, .modal textarea, .modal select {
+  width: 100%; padding: 8px 12px; background: #0a0f20; color: var(--text);
+  border: 1px solid #333; border-radius: 8px; font-size: 0.82rem;
+}
+.modal textarea { min-height: 50px; resize: vertical; }
+.modal .btn-row { display: flex; gap: 8px; margin-top: 10px; justify-content: flex-end; flex-wrap: wrap; }
+.form-row { display: flex; gap: 8px; }
+.form-row > * { flex: 1; }
+
+/* Player setup */
+.player-setup-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px; background: #0d1228; border-radius: 10px; margin: 4px 0;
+}
+.player-setup-item .ps-emoji-sel { font-size: 1.4rem; width: 55px; padding: 4px; background: transparent; border: none; cursor: pointer; }
+.player-setup-item .ps-info { flex: 1; }
+.player-setup-item .ps-name-input { font-size: 0.85rem; padding: 7px 10px; background: #060a18; color: var(--text); border:1px solid #333; border-radius: 8px; width: 130px; }
+.ps-type-toggle {
+  padding: 6px 14px; border-radius: 8px; font-size: 0.75rem; cursor: pointer;
+  border: 2px solid #444; background: transparent; color: var(--text2);
+  font-weight: bold; transition: all .15s;
+}
+.ps-type-toggle.is-human { border-color: var(--success); color: var(--success); }
+.ps-type-toggle.is-ai { border-color: #5dade2; color: #5dade2; }
+
+/* Tile editor */
+.tile-edit-item {
+  display: flex; align-items: center; gap: 7px;
+  padding: 7px 10px; background: #0d1228; border-radius: 8px; margin: 2px 0;
+  font-size: 0.76rem; cursor: pointer; transition: background .15s;
+}
+.tile-edit-item:hover { background: #151d38; }
+.tile-edit-item.selected { border: 1px solid var(--accent); }
+.tile-edit-item .te-id { color: var(--text2); font-size: 0.62rem; min-width: 26px; }
+.tile-edit-item .te-name { flex:1; font-weight: bold; }
+.tile-edit-item .te-type { font-size: 0.6rem; padding: 1px 7px; border-radius: 8px; background: #222; color: #ccc; }
+.tile-edit-item .te-detail { color: var(--text2); font-size: 0.62rem; }
+
+.event-item {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 8px 10px; background: #0d1228; border-radius: 8px; margin: 3px 0;
+}
+.event-item .event-info { flex: 1; }
+.event-item .event-name { font-weight: bold; font-size: 0.8rem; }
+.event-item .event-desc { font-size: 0.7rem; color: var(--text2); }
+.event-tag { font-size: 0.6rem; padding: 2px 8px; border-radius: 8px; margin-left: 6px; font-weight: bold; }
+.tag-bonus{background:var(--success);color:#fff}.tag-penalty{background:var(--danger);color:#fff}
+.tag-move{background:var(--info);color:#fff}.tag-jail{background:#666;color:#fff}
+
+.toast {
+  position: fixed; top: 60px; left: 50%; transform: translateX(-50%);
+  background: var(--accent); color: #000; padding: 10px 24px; border-radius: 8px;
+  font-weight: bold; z-index: 300; font-size: 0.88rem;
+  animation: fadeIn .3s, fadeOut .3s 1.7s forwards;
+}
+@keyframes fadeIn { from{opacity:0;top:40px} to{opacity:1;top:60px} }
+@keyframes fadeOut { from{opacity:1} to{opacity:0} }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>🎲 大富翁</h1>
+  <div class="btn-group">
+    <button class="btn btn-outline" onclick="openPlayerSetup()">👥 玩家设置</button>
+    <button class="btn btn-outline" onclick="openTileEditor()">🗺 编辑棋盘</button>
+    <button class="btn btn-outline" onclick="openEventEditor()">📝 编辑事件</button>
+    <button class="btn btn-accent" onclick="resetGame()">🔄 新游戏</button>
+  </div>
+</div>
+
+<div class="board-container"><div class="board" id="board"></div></div>
+<div class="players-panel" id="playersPanel"></div>
+<div class="action-bar" id="actionBar"></div>
+<div class="log-area" id="logArea">
+  <div class="log-item">🎮 欢迎来到大富翁！点击"玩家设置"添加真人或电脑。</div>
+</div>
+
+<!-- Player Setup -->
+<div class="modal-overlay" id="playerSetupOverlay">
+  <div class="modal">
+    <h3>👥 玩家设置</h3>
+    <p style="color:var(--text2);font-size:.73rem;margin-bottom:8px">添加真人玩家或电脑AI。最少2人，最多6人。</p>
+    <div id="playerSetupList"></div>
+    <button class="btn btn-outline" onclick="addPlayerToSetup()" style="width:100%;margin-top:10px">＋ 添加玩家</button>
+    <div class="btn-row">
+      <button class="btn btn-outline" onclick="resetPlayersToDefault()">🔄 默认设置</button>
+      <button class="btn btn-primary" onclick="applyPlayerSetup()">✅ 确认开始</button>
+    </div>
+  </div>
+</div>
+
+<!-- Tile Editor -->
+<div class="modal-overlay" id="tileEditorOverlay">
+  <div class="modal" id="tileEditorModal"></div>
+</div>
+
+<!-- Event Editor -->
+<div class="modal-overlay" id="eventEditorOverlay">
+  <div class="modal" id="eventEditorModal"></div>
+</div>
+
+<script>
+// ═══════════════════════ DATA ═══════════════
+
+const EMOJIS = ["🤠","😎","🦊","🐱","🐶","🦄","🐼","👑","🌟","🎮","💎","🔥","🍀","🎵","🦋","🐙"];
+const TOKEN_COLORS = ['#e94560','#3498db','#2ecc71','#f39c12','#9b59b6','#1abc9c','#e91e63','#ff5722'];
+const TILE_COUNT = 48, FINISH_TILE = 47, START_MONEY = 2000, PASS_START_BONUS = 300, FINISH_BONUS = 1000;
+const TILE_TYPES = { START:'start',PROPERTY:'property',EVENT:'event',TAX:'tax',JAIL:'jail',GOTO_JAIL:'gotojail',FREE:'free',END:'end' };
+const TYPE_LABELS = { start:'🏁 起点',property:'🏠 房产',event:'🎴 事件',tax:'💸 税费',jail:'🚔 监狱',gotojail:'👮 进监狱',free:'🅿️ 免费停车',end:'🏆 终点' };
+const TYPE_ICONS = { start:'🚩',property:'🏠',event:'❓',tax:'💰',jail:'🔒',gotojail:'👮',free:'☕',end:'👑' };
+
+let playerConfigs = loadPlayerConfigs();
+let players = [], currentPlayerIdx = 0;
+let tiles = loadTiles(), events = loadEvents();
+let diceValue = 0, gameOver = false, pendingAction = null;
+
+function getDefaultTiles() {
+  return [
+    {id:0,type:"start",name:"起点",desc:"经过获得¥300"},{id:1,type:"property",name:"小卖部",price:60,rent:20,group:"A",desc:""},{id:2,type:"event",name:"随机事件",desc:""},{id:3,type:"property",name:"奶茶店",price:80,rent:30,group:"A",desc:""},{id:4,type:"tax",name:"税费",price:100,rent:0,group:"",desc:""},{id:5,type:"property",name:"网咖",price:120,rent:50,group:"B",desc:""},{id:6,type:"property",name:"书店",price:140,rent:60,group:"B",desc:""},{id:7,type:"event",name:"随机事件",desc:""},{id:8,type:"property",name:"健身房",price:180,rent:80,group:"B",desc:""},{id:9,type:"property",name:"电影院",price:220,rent:100,group:"C",desc:""},{id:10,type:"property",name:"火锅店",price:260,rent:120,group:"C",desc:""},{id:11,type:"event",name:"随机事件",desc:""},{id:12,type:"jail",name:"监狱",desc:"只是路过"},{id:13,type:"property",name:"商场",price:300,rent:140,group:"C",desc:""},{id:14,type:"property",name:"游乐园",price:340,rent:160,group:"D",desc:""},{id:15,type:"property",name:"滑雪场",price:380,rent:180,group:"D",desc:""},{id:16,type:"tax",name:"税费",price:160,rent:0,group:"",desc:""},{id:17,type:"property",name:"度假村",price:420,rent:200,group:"D",desc:""},{id:18,type:"property",name:"科技园",price:460,rent:220,group:"E",desc:""},{id:19,type:"property",name:"软件公司",price:500,rent:250,group:"E",desc:""},{id:20,type:"event",name:"随机事件",desc:""},{id:21,type:"property",name:"研发中心",price:550,rent:280,group:"E",desc:""},{id:22,type:"property",name:"电视台",price:600,rent:310,group:"F",desc:""},{id:23,type:"event",name:"随机事件",desc:""},{id:24,type:"gotojail",name:"进监狱",desc:"直接进监狱！"},{id:25,type:"property",name:"唱片公司",price:650,rent:340,group:"F",desc:""},{id:26,type:"tax",name:"税费",price:200,rent:0,group:"",desc:""},{id:27,type:"property",name:"影视基地",price:700,rent:370,group:"F",desc:""},{id:28,type:"property",name:"直播公司",price:740,rent:400,group:"G",desc:""},{id:29,type:"property",name:"电商平台",price:780,rent:430,group:"G",desc:""},{id:30,type:"event",name:"随机事件",desc:""},{id:31,type:"property",name:"物流中心",price:820,rent:460,group:"G",desc:""},{id:32,type:"property",name:"航空公司",price:860,rent:490,group:"H",desc:""},{id:33,type:"property",name:"港口码头",price:900,rent:520,group:"H",desc:""},{id:34,type:"tax",name:"税费",price:240,rent:0,group:"",desc:""},{id:35,type:"property",name:"五星酒店",price:950,rent:550,group:"H",desc:""},{id:36,type:"free",name:"免费停车",desc:"休息一下"},{id:37,type:"property",name:"国际银行",price:1000,rent:600,group:"I",desc:""},{id:38,type:"property",name:"证券交易所",price:1060,rent:640,group:"I",desc:""},{id:39,type:"event",name:"随机事件",desc:""},{id:40,type:"property",name:"石油公司",price:1120,rent:680,group:"I",desc:""},{id:41,type:"property",name:"钻石矿场",price:1180,rent:720,group:"J",desc:""},{id:42,type:"property",name:"金矿集团",price:1240,rent:760,group:"J",desc:""},{id:43,type:"event",name:"随机事件",desc:""},{id:44,type:"property",name:"宇宙空间站",price:1300,rent:800,group:"J",desc:""},{id:45,type:"tax",name:"税费",price:280,rent:0,group:"",desc:""},{id:46,type:"event",name:"随机事件",desc:""},{id:47,type:"end",name:"👑 终点",desc:"到达终点！"},
+  ];
+}
+
+function getDefaultEvents() {
+  return [
+    {id:1,name:"中了彩票",desc:"恭喜！中了大奖",type:"bonus",value:500},{id:2,name:"医疗账单",desc:"需要支付医疗费",type:"penalty",value:300},{id:3,name:"生日红包",desc:"大家给你发红包",type:"bonus",value:200},{id:4,name:"修车费用",desc:"车子坏了",type:"penalty",value:200},{id:5,name:"投资分红",desc:"理财产品分红",type:"bonus",value:400},{id:6,name:"缴纳罚款",desc:"违章罚款",type:"penalty",value:150},{id:7,name:"前进4步",desc:"向前走4步",type:"move",value:4},{id:8,name:"后退3步",desc:"后退3步",type:"move",value:-3},{id:9,name:"直接入狱",desc:"被举报了",type:"jail",value:0},{id:10,name:"获得奖金",desc:"年度最佳员工",type:"bonus",value:600},{id:11,name:"请客吃饭",desc:"被拉去请客",type:"penalty",value:100},{id:12,name:"前进6步",desc:"搭了顺风车",type:"move",value:6},{id:13,name:"捡到钱包",desc:"路边捡到的",type:"bonus",value:150},{id:14,name:"股票大涨",desc:"投资翻倍",type:"bonus",value:800},{id:15,name:"手机丢了",desc:"要买新手机",type:"penalty",value:350},{id:16,name:"前进2步",desc:"抄了近道",type:"move",value:2},
+  ];
+}
+
+function loadPlayerConfigs() {
+  const s=localStorage.getItem('monopoly_players');
+  if(s){try{const a=JSON.parse(s);if(Array.isArray(a)&&a.length>=2)return a;}catch(e){}}
+  return [{name:"你",emoji:"🤠",isHuman:true},{name:"电脑A",emoji:"🤖",isHuman:false},{name:"电脑B",emoji:"🤖",isHuman:false}];
+}
+function savePlayerConfigs(){localStorage.setItem('monopoly_players',JSON.stringify(playerConfigs));}
+function loadTiles(){
+  const s=localStorage.getItem('monopoly_tiles_v2');
+  if(s){try{const a=JSON.parse(s);if(Array.isArray(a)&&a.length===48)return a;}catch(e){}}
+  return getDefaultTiles();
+}
+function saveTiles(){localStorage.setItem('monopoly_tiles_v2',JSON.stringify(tiles.map(t=>({id:t.id,type:t.type,name:t.name,price:t.price||0,rent:t.rent||0,group:t.group||'',desc:t.desc||''}))));}
+function loadEvents(){
+  const s=localStorage.getItem('monopoly_events_v2');
+  if(s){try{return JSON.parse(s);}catch(e){}}
+  return getDefaultEvents();
+}
+function saveEvents(){localStorage.setItem('monopoly_events_v2',JSON.stringify(events));}
+
+// ═══════════════════════ PLAYER SETUP ═══════════════
+
+function openPlayerSetup(){document.getElementById('playerSetupOverlay').classList.add('show');renderPlayerSetup();}
+function renderPlayerSetup(){
+  document.getElementById('playerSetupList').innerHTML=playerConfigs.map((pc,i)=>`
+    <div class="player-setup-item">
+      <select class="ps-emoji-sel" onchange="playerConfigs[${i}].emoji=this.value">${EMOJIS.map(e=>`<option value="${e}" ${pc.emoji===e?'selected':''}>${e}</option>`).join('')}</select>
+      <div class="ps-info"><input class="ps-name-input" value="${escapeHtml(pc.name)}" onchange="playerConfigs[${i}].name=this.value||'玩家'"></div>
+      <button class="ps-type-toggle ${pc.isHuman?'is-human':'is-ai'}" onclick="playerConfigs[${i}].isHuman=!playerConfigs[${i}].isHuman;renderPlayerSetup()">${pc.isHuman?'🧑 真人':'🤖 电脑'}</button>
+      <button class="btn btn-danger btn-sm" onclick="removePlayerFromSetup(${i})" ${playerConfigs.length<=2?'disabled':''}>✖</button>
+    </div>`).join('');
+}
+function addPlayerToSetup(){if(playerConfigs.length>=6){showToast('最多6人');return;}const isHuman=playerConfigs.filter(p=>p.isHuman).length===0;playerConfigs.push({name:'玩家'+(playerConfigs.length+1),emoji:EMOJIS[playerConfigs.length],isHuman});renderPlayerSetup();}
+function removePlayerFromSetup(idx){if(playerConfigs.length<=2){showToast('至少2人');return;}playerConfigs.splice(idx,1);renderPlayerSetup();}
+function resetPlayersToDefault(){playerConfigs=[{name:"你",emoji:"🤠",isHuman:true},{name:"电脑A",emoji:"🤖",isHuman:false},{name:"电脑B",emoji:"🤖",isHuman:false}];renderPlayerSetup();}
+function applyPlayerSetup(){playerConfigs.forEach(p=>{if(!p.name.trim())p.name='玩家';});savePlayerConfigs();document.getElementById('playerSetupOverlay').classList.remove('show');initGame();showToast(`✅ ${playerConfigs.filter(p=>p.isHuman).length}真人+${playerConfigs.filter(p=>!p.isHuman).length}电脑`);}
+
+// ═══════════════════════ BOARD ═══════════════
+
+function getTileGridPos(id){if(id<=17)return[1,id+1];if(id<=24)return[id-16,18];if(id<=41)return[8,42-id];return[49-id,1];}
+
+function renderBoard(){
+  const board=document.getElementById('board'); board.innerHTML='';
+  tiles.forEach(t=>{
+    const div=document.createElement('div'); div.className='tile';
+    const [row,col]=getTileGridPos(t.id); div.style.gridRow=row; div.style.gridColumn=col;
+    if(t.type===TILE_TYPES.START)div.classList.add('tile-start');
+    else if(t.type===TILE_TYPES.JAIL)div.classList.add('tile-jail');
+    else if(t.type===TILE_TYPES.GOTO_JAIL)div.classList.add('tile-gotojail');
+    else if(t.type===TILE_TYPES.FREE)div.classList.add('tile-free');
+    else if(t.type===TILE_TYPES.END)div.classList.add('tile-end');
+    else if(t.type===TILE_TYPES.PROPERTY){div.classList.add('tile-property');if(t.group)div.classList.add(`prop-${t.group}`);}
+    else if(t.type===TILE_TYPES.EVENT)div.classList.add('tile-event');
+    else if(t.type===TILE_TYPES.TAX)div.classList.add('tile-tax');
+
+    const icon=TYPE_ICONS[t.type]||'';
+    div.innerHTML=`${icon?`<span class="tile-icon">${icon}</span>`:''}<span class="tile-name">${t.name}</span>${t.price?`<span class="tile-price">¥${t.price}</span>`:''}`;
+
+    if(t.owner>=0&&t.owner<players.length){
+      const bar=document.createElement('div'); bar.className='tile-owner';
+      bar.style.backgroundColor=TOKEN_COLORS[t.owner%TOKEN_COLORS.length]; div.appendChild(bar);
+    }
+    const tokensHere=players.filter(p=>!p.bankrupt&&p.position===t.id);
+    if(tokensHere.length>0){
+      const dots=document.createElement('div'); dots.className='tokens-on-tile';
+      tokensHere.forEach(p=>{const dot=document.createElement('span');dot.className='token-dot';dot.style.backgroundColor=TOKEN_COLORS[p.id%TOKEN_COLORS.length];dots.appendChild(dot);});
+      div.appendChild(dots);
+    }
+    div.title=`#${t.id} ${t.name}`+(t.price?` [¥${t.price}]`:'')+(t.desc?` - ${t.desc}`:'');
+    board.appendChild(div);
+  });
+
+  const center=document.createElement('div'); center.className='center-dash';
+  center.innerHTML=`<div style="font-size:0.8rem;color:var(--text2)">当前回合</div><div style="font-size:1.3rem;font-weight:bold;text-align:center" id="centerPlayer">-</div><div class="dice-area"><div class="dice" id="diceEl">${createDiceHTML(0)}</div></div><div style="font-size:0.75rem;color:var(--text2);text-align:center" id="centerMsg">等待掷骰子</div>`;
+  center.style.gridRow='2/8'; center.style.gridColumn='2/18';
+  board.appendChild(center);
+}
+
+function createDiceHTML(value){
+  const positions=[[4],[0,8],[0,4,8],[0,2,6,8],[0,2,4,6,8],[0,2,3,5,6,8]];
+  const shown=value>0?positions[value-1]:[], html=[];
+  for(let i=0;i<9;i++) html.push(`<div class="dice-dot${shown.includes(i)?' show':''}"></div>`);
+  return html.join('');
+}
+
+function updateDiceDisplay(){const el=document.getElementById('diceEl');if(el)el.innerHTML=createDiceHTML(diceValue);}
+function renderPlayers(){
+  const panel=document.getElementById('playersPanel'), cp=players[currentPlayerIdx];
+  panel.innerHTML=players.map(p=>{
+    let st=''; if(p.finished)st='<div class="p-status p-finished">🏆 完赛</div>'; else if(p.bankrupt)st='<div class="p-status p-bankrupt">💀 破产</div>';
+    return`<div class="player-card ${(cp&&p.id===cp.id&&!gameOver)?'active':''} ${p.finished?'finished':''} ${p.bankrupt?'bankrupt':''}"><div class="p-emoji">${p.bankrupt?'💀':p.finished?'🏆':(p.emoji||'🎯')}</div><div class="p-name">${escapeHtml(p.name)}</div><span class="p-tag ${p.isHuman?'p-tag-human':'p-tag-ai'}">${p.isHuman?'🧑 真人':'🤖 电脑'}</span><div class="p-money">¥${p.money.toLocaleString()}</div><div class="p-props">🏠 ${getPropertyCount(p.id)}处</div>${st}</div>`;
+  }).join('');
+  const el=document.getElementById('centerPlayer'); if(el&&cp)el.innerHTML=`${cp.emoji||''} ${escapeHtml(cp.name)}`;
+  const msg=document.getElementById('centerMsg'); if(msg&&cp)msg.textContent=cp.isHuman?'👆 请掷骰子':'🤖 电脑思考中...';
+}
+function getPropertyCount(pid){return tiles.filter(t=>t.type===TILE_TYPES.PROPERTY&&t.owner===pid).length;}
+function updateActionBar(){
+  const bar=document.getElementById('actionBar'), cp=players[currentPlayerIdx];
+  if(!cp||gameOver){bar.innerHTML='';return;}
+  if(!cp.isHuman){bar.innerHTML='<span style="color:var(--text2);font-size:.85rem">🤖 电脑自动操作中...</span>';return;}
+  let h='';
+  if(!pendingAction)h='<button class="btn btn-accent" onclick="rollDice()">🎯 掷骰子</button>';
+  else if(pendingAction==='buy')h='<button class="btn btn-accent" onclick="buyProperty()">🏠 购买</button> <button class="btn btn-outline" onclick="skipAction()">⏭ 跳过</button>';
+  else if(pendingAction==='jail')h='<button class="btn btn-accent" onclick="payJail()">💰 交保释金 ¥200</button> <button class="btn btn-outline" onclick="skipAction()">⏭ 跳过</button>';
+  bar.innerHTML=h;
+}
+function addLog(msg){const a=document.getElementById('logArea'),d=document.createElement('div');d.className='log-item';d.textContent=msg;a.appendChild(d);a.scrollTop=a.scrollHeight;while(a.children.length>60)a.removeChild(a.firstChild);}
+function showToast(msg){const e=document.querySelector('.toast');if(e)e.remove();const t=document.createElement('div');t.className='toast';t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),2000);}
+
+// ═══════════════════════ GAME LOGIC ═══════════════
+
+function initGame(){
+  tiles=loadTiles(); events=loadEvents(); tiles.forEach(t=>{t.owner=-1;});
+  players=playerConfigs.map((pc,i)=>({id:i,name:pc.name,emoji:pc.emoji,isHuman:pc.isHuman,money:START_MONEY,position:0,inJail:false,jailTurns:0,bankrupt:false,finished:false}));
+  currentPlayerIdx=0;diceValue=0;gameOver=false;pendingAction=null;
+  document.getElementById('logArea').innerHTML='';
+  addLog(`🎮 新游戏！${players.filter(p=>p.isHuman).length}真人+${players.filter(p=>!p.isHuman).length}电脑，先到终点者胜！`);
+  renderAll();
+  if(!players[0].isHuman)setTimeout(()=>aiDecide(),800);
+}
+function resetGame(){initGame();showToast('🔄 新游戏！');}
+function renderAll(){renderBoard();renderPlayers();updateActionBar();updateDiceDisplay();}
+
+async function rollDice(){
+  if(gameOver)return;const cp=players[currentPlayerIdx];
+  if(!cp||cp.bankrupt||cp.finished||!cp.isHuman){nextTurn();return;}
+  const el=document.getElementById('diceEl');
+  if(el){el.classList.add('rolling');await sleep(500);el.classList.remove('rolling');}
+  diceValue=Math.floor(Math.random()*6)+1;updateDiceDisplay();
+  addLog(`🎯 ${cp.emoji} ${cp.name} 掷出 [${diceValue}]`);
+  if(cp.inJail){
+    cp.jailTurns++;
+    if(cp.jailTurns>=3){cp.inJail=false;cp.jailTurns=0;addLog(`🔓 ${cp.name} 自动释放！`);movePlayer(cp,diceValue);}
+    else if(diceValue===6){cp.inJail=false;cp.jailTurns=0;addLog(`🔓 ${cp.name} 掷出6，越狱！`);movePlayer(cp,diceValue);}
+    else{addLog(`🔒 ${cp.name} 在狱中 (${cp.jailTurns}/3)`);if(cp.isHuman){pendingAction='jail';updateActionBar();return;}else aiDecide();}
+    return;
+  }
+  movePlayer(cp,diceValue);
+}
+
+function movePlayer(cp,steps){
+  const oldPos=cp.position;let newPos=oldPos+steps;
+  if(newPos>=FINISH_TILE){cp.position=FINISH_TILE;cp.money+=FINISH_BONUS;cp.finished=true;addLog(`🏆 ${cp.emoji} ${cp.name} 到达终点！+¥${FINISH_BONUS}`);renderAll();checkWinCondition();return;}
+  cp.position=newPos;
+  if(oldPos+steps>=TILE_COUNT){cp.money+=PASS_START_BONUS;addLog(`💰 ${cp.name} 经过起点 +¥${PASS_START_BONUS}`);}
+  addLog(`📍 ${cp.name} → [${tiles[cp.position].name}]`);renderAll();handleLanding(cp,tiles[cp.position]);
+}
+
+function handleLanding(cp,tile){
+  switch(tile.type){
+    case TILE_TYPES.START:case TILE_TYPES.FREE:addLog(`😊 ${cp.name} 在 ${tile.name}`);endPlayerAction();break;
+    case TILE_TYPES.PROPERTY:handleProperty(cp,tile);break;
+    case TILE_TYPES.EVENT:handleEvent(cp);break;
+    case TILE_TYPES.TAX:const tax=tile.price||100;cp.money-=tax;addLog(`💸 ${cp.name} 缴税 ¥${tax}`);if(cp.money<0)handleBankruptcy(cp);endPlayerAction();break;
+    case TILE_TYPES.GOTO_JAIL:sendToJail(cp);endPlayerAction();break;
+    case TILE_TYPES.JAIL:addLog(`👀 ${cp.name} 路过监狱`);endPlayerAction();break;
+    case TILE_TYPES.END:addLog(`🏁 ${cp.name} 在终点`);endPlayerAction();break;
+  }
+}
+
+function handleProperty(cp,tile){
+  if(tile.owner===-1){if(cp.money>=(tile.price||100)){if(cp.isHuman){pendingAction='buy';updateActionBar();renderAll();return;}else{buyProperty();return;}}else{addLog(`💔 ${cp.name} 买不起`);endPlayerAction();}}
+  else if(tile.owner===cp.id){addLog(`🏠 自己的地盘`);endPlayerAction();}
+  else{const o=players[tile.owner];if(!o||o.bankrupt||o.finished){endPlayerAction();return;}const r=tile.rent||50;cp.money-=r;o.money+=r;addLog(`💵 ${cp.name} 付租金 ¥${r} → ${o.name}`);if(cp.money<0)handleBankruptcy(cp);endPlayerAction();}
+}
+
+function buyProperty(){const cp=players[currentPlayerIdx],tile=tiles[cp.position];if(tile.type!==TILE_TYPES.PROPERTY||tile.owner!==-1)return;cp.money-=(tile.price||100);tile.owner=cp.id;addLog(`🏠 ${cp.name} 购买 [${tile.name}] ¥${tile.price||100}`);showToast(`🏠 ${cp.name} 购买 ${tile.name}`);pendingAction=null;renderAll();endPlayerAction();}
+function skipAction(){pendingAction=null;updateActionBar();endPlayerAction();}
+function payJail(){const cp=players[currentPlayerIdx];cp.money-=200;cp.inJail=false;cp.jailTurns=0;addLog(`💰 ${cp.name} 交 ¥200 保释`);pendingAction=null;renderAll();movePlayer(cp,diceValue);}
+function sendToJail(cp){cp.inJail=true;cp.jailTurns=0;cp.position=12;addLog(`👮 ${cp.name} 被关进监狱！`);renderAll();}
+
+function handleEvent(cp){
+  if(events.length===0){addLog(`🎴 无事件`);endPlayerAction();return;}
+  const evt=events[Math.floor(Math.random()*events.length)];
+  addLog(`🎴 ${cp.name} 抽到: [${evt.name}] ${evt.desc}`);
+  switch(evt.type){
+    case'bonus':cp.money+=evt.value;addLog(`  ✅ +¥${evt.value}`);break;
+    case'penalty':cp.money-=evt.value;addLog(`  ❌ -¥${evt.value}`);break;
+    case'move':if(evt.value>0&&cp.position+evt.value>=FINISH_TILE){cp.position=FINISH_TILE;cp.money+=FINISH_BONUS;cp.finished=true;addLog(`  🏆 直接冲到终点！`);renderAll();checkWinCondition();return;}const np=(cp.position+evt.value+TILE_COUNT)%TILE_COUNT;addLog(`  🚶 → ${tiles[np].name}`);cp.position=np;if(evt.value>0&&cp.position<evt.value){cp.money+=PASS_START_BONUS;addLog(`  💰 经过起点`);}renderAll();handleLanding(cp,tiles[cp.position]);return;
+    case'jail':sendToJail(cp);break;
+  }
+  if(cp.money<0)handleBankruptcy(cp);endPlayerAction();
+}
+
+function handleBankruptcy(cp){
+  if(cp.money<0){const mp=tiles.filter(t=>t.type===TILE_TYPES.PROPERTY&&t.owner===cp.id);if(mp.length>0){mp.sort((a,b)=>(b.price||0)-(a.price||0));const s=mp[0];cp.money+=(s.price||0);s.owner=-1;addLog(`💔 ${cp.name} 变卖 [${s.name}] ¥${s.price||0}`);if(cp.money<0)handleBankruptcy(cp);return;}
+  cp.bankrupt=true;cp.money=0;tiles.forEach(t=>{if(t.owner===cp.id)t.owner=-1;});addLog(`💀 ${cp.name} 破产！`);checkWinCondition();}
+}
+
+function checkWinCondition(){
+  const active=players.filter(p=>!p.bankrupt&&!p.finished);
+  if(active.length===0){gameOver=true;const ranked=[...players].sort((a,b)=>{if(a.finished&&!b.finished)return -1;if(!a.finished&&b.finished)return 1;return calcTotal(b)-calcTotal(a);});const w=ranked[0];addLog(`🏆 ${w.emoji} ${w.name} 获胜！总资产 ¥${calcTotal(w).toLocaleString()}`);showToast(`🏆 ${w.name} 获胜！`);updateActionBar();renderAll();}
+}
+
+function calcTotal(p){let t=p.money;tiles.forEach(ti=>{if(ti.type===TILE_TYPES.PROPERTY&&ti.owner===p.id)t+=(ti.price||0);});return t;}
+function endPlayerAction(){renderAll();if(gameOver)return;setTimeout(()=>nextTurn(),currentPlayerIdx===0?100:700);}
+
+function nextTurn(){
+  if(gameOver)return;pendingAction=null;let tries=0;
+  do{currentPlayerIdx=(currentPlayerIdx+1)%players.length;tries++;}while(tries<20&&(players[currentPlayerIdx].bankrupt||players[currentPlayerIdx].finished));
+  if(tries>=20){checkWinCondition();return;}diceValue=0;renderAll();
+  if(!players[currentPlayerIdx].isHuman)setTimeout(()=>aiDecide(),600);
+}
+
+function aiDecide(){
+  const cp=players[currentPlayerIdx];if(!cp||cp.bankrupt||cp.finished||gameOver)return;
+  if(cp.inJail&&cp.jailTurns<3){if(cp.money>=220){cp.money-=200;cp.inJail=false;cp.jailTurns=0;addLog(`💰 ${cp.name} 交保释出狱`);renderAll();movePlayer(cp,Math.floor(Math.random()*6)+1);}else{diceValue=Math.floor(Math.random()*6)+1;addLog(`🎯 ${cp.name} 掷出 [${diceValue}]`);updateDiceDisplay();if(diceValue===6){cp.inJail=false;cp.jailTurns=0;addLog(`🔓 越狱`);movePlayer(cp,diceValue);}else{cp.jailTurns++;addLog(`🔒 狱中 (${cp.jailTurns}/3)`);if(cp.jailTurns>=3){cp.inJail=false;cp.jailTurns=0;addLog(`🔓 自动释放`);}endPlayerAction();}}}
+  else rollDice();
+}
+
+function sleep(ms){return new Promise(r=>setTimeout(r,ms));}
+
+// ═══════════════════════ TILE EDITOR ═══════════════
+
+function openTileEditor(){document.getElementById('tileEditorOverlay').classList.add('show');restoreTileView();}
+function closeTileEditor(){document.getElementById('tileEditorOverlay').classList.remove('show');saveTiles();const saved=loadTiles();saved.forEach(s=>{const l=tiles.find(t=>t.id===s.id);if(l)s.owner=l.owner;});tiles=saved;renderAll();showToast('✅ 已保存');}
+function restoreTileView(){document.getElementById('tileEditorModal').innerHTML=`<h3>🗺 棋盘编辑器 (48格)</h3><p style="color:var(--text2);font-size:.7rem;margin-bottom:6px">点击格子编辑属性。👑=第47格终点。</p><select id="filterType" onchange="renderTileList()" style="margin-bottom:6px;padding:5px 8px;background:var(--bg);color:var(--text);border:1px solid #444;border-radius:8px;font-size:.72rem"><option value="all">全部格子</option>${Object.entries(TYPE_LABELS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select><div id="tileList" style="max-height:48vh;overflow-y:auto"></div><div id="tileEditForm" style="display:none;margin-top:8px;padding:10px;background:#0d1228;border-radius:10px"></div><div class="btn-row"><button class="btn btn-outline" onclick="resetTiles()">🔄 恢复默认</button><button class="btn btn-primary" onclick="closeTileEditor()">✅ 完成</button></div>`;renderTileList();}
+function renderTileList(){const f=document.getElementById('filterType')?.value||'all',list=document.getElementById('tileList');if(!list)return;const filtered=f==='all'?tiles:tiles.filter(t=>t.type===f);list.innerHTML=filtered.map(t=>{const tl=TYPE_LABELS[t.type]||t.type;let d='';if(t.type==='property')d=`¥${t.price||0}/租金¥${t.rent||0}/${t.group||'?'}组`;else if(t.type==='tax')d=`¥${t.price||0}`;return`<div class="tile-edit-item" onclick="selectTile(${t.id})"><span class="te-id">#${t.id}</span><span class="te-name">${escapeHtml(t.name)}</span><span class="te-type">${tl}</span>${d?`<span class="te-detail">${d}</span>`:''}</div>`;}).join('');}
+function selectTile(id){const f=document.getElementById('tileEditForm'),tile=tiles[id];f.style.display='block';const ip=tile.type==='property',it=tile.type==='tax';f.innerHTML=`<h4 style="color:var(--accent);margin-bottom:6px">编辑 #${tile.id}</h4><div class="form-row"><div><label>类型</label><select id="etType" onchange="onTileTypeChange()">${Object.entries(TYPE_LABELS).map(([k,v])=>`<option value="${k}" ${tile.type===k?'selected':''}>${v}</option>`).join('')}</select></div><div><label>颜色组</label><select id="etGroup" ${!ip?'disabled':''}>${'ABCDEFGHIJ'.split('').map(g=>`<option value="${g}" ${tile.group===g?'selected':''}>${g}组</option>`).join('')}<option value="" ${!tile.group?'selected':''}>无</option></select></div></div><label>名称</label><input id="etName" value="${escapeHtml(tile.name)}"><label>描述</label><input id="etDesc" value="${escapeHtml(tile.desc||'')}"><div id="etPriceRow" style="display:${(ip||it)?'':'none'}"><label>${ip?'购买价格':'税费金额'}</label><input id="etPrice" type="number" value="${tile.price||0}"></div><div id="etRentRow" style="display:${ip?'':'none'}"><label>租金</label><input id="etRent" type="number" value="${tile.rent||0}"></div><div class="btn-row"><button class="btn btn-primary" onclick="saveTileEdit()">💾 保存</button><button class="btn btn-outline" onclick="cancelTileEdit()">取消</button></div>`;f.scrollIntoView({behavior:'smooth'});}
+function onTileTypeChange(){const tp=document.getElementById('etType').value,ip=tp==='property',it=tp==='tax';document.getElementById('etPriceRow').style.display=(ip||it)?'':'none';document.getElementById('etRentRow').style.display=ip?'':'none';document.getElementById('etGroup').disabled=!ip;const lb=document.querySelector('#etPriceRow label');if(lb)lb.textContent=it?'税费金额':'购买价格';}
+function saveTileEdit(){const id=parseInt(document.querySelector('#tileEditForm h4').textContent.match(/\d+/)[0]),tile=tiles[id];tile.type=document.getElementById('etType').value;tile.name=document.getElementById('etName').value||'格子';tile.desc=document.getElementById('etDesc').value||'';tile.group=document.getElementById('etGroup').value;if(tile.type==='property'){tile.price=parseInt(document.getElementById('etPrice').value)||100;tile.rent=parseInt(document.getElementById('etRent').value)||50;}else if(tile.type==='tax'){tile.price=parseInt(document.getElementById('etPrice').value)||100;tile.rent=0;tile.group='';}else{tile.price=0;tile.rent=0;tile.group='';}document.getElementById('tileEditForm').style.display='none';renderTileList();showToast(`✅ #${id} 已更新`);}
+function cancelTileEdit(){document.getElementById('tileEditForm').style.display='none';}
+function resetTiles(){tiles=getDefaultTiles();tiles.forEach(t=>{t.owner=-1;});saveTiles();document.getElementById('tileEditForm').style.display='none';renderTileList();renderAll();showToast('🔄 已恢复默认');}
+
+// ═══════════════════════ EVENT EDITOR ═══════════════
+
+function openEventEditor(){document.getElementById('eventEditorOverlay').classList.add('show');restoreEventView();}
+function closeEventEditor(){document.getElementById('eventEditorOverlay').classList.remove('show');saveEvents();showToast('✅ 已保存');}
+function restoreEventView(){document.getElementById('eventEditorModal').innerHTML=`<h3>📝 自定义事件</h3><p style="color:var(--text2);font-size:.7rem;margin-bottom:6px">走到事件格随机抽取，修改即时生效。</p><div id="eventList"></div><button class="btn btn-accent" style="margin-top:8px;width:100%" onclick="addEvent()">＋ 添加事件</button><div class="btn-row"><button class="btn btn-outline" onclick="resetEvents()">🔄 恢复默认</button><button class="btn btn-primary" onclick="closeEventEditor()">✅ 完成</button></div>`;renderEventList();}
+function renderEventList(){const list=document.getElementById('eventList');if(!list)return;list.innerHTML=events.map((e,i)=>`<div class="event-item"><div class="event-info"><div class="event-name">${escapeHtml(e.name)}</div><div class="event-desc">${escapeHtml(e.desc)}</div></div><span class="event-tag tag-${e.type}">${typeLabel(e.type)}</span>${e.type!=='jail'?`<span style="color:var(--accent);font-size:.65rem;margin-left:4px">${e.value>0?'+':''}${e.value}</span>`:''}<button class="btn btn-sm btn-outline" onclick="editEvent(${i})">✏️</button><button class="btn btn-sm btn-outline" style="color:var(--danger);border-color:var(--danger)" onclick="deleteEvent(${i})">✖</button></div>`).join('');}
+function typeLabel(t){return{bonus:'奖励',penalty:'惩罚',move:'移动',jail:'入狱'}[t]||t;}
+function addEvent(){events.push({id:Date.now(),name:"新事件",desc:"描述",type:"bonus",value:200});saveEvents();renderEventList();}
+function editEvent(idx){const e=events[idx];document.getElementById('eventEditorModal').innerHTML=`<h3>✏️ 编辑事件</h3><label>名称</label><input id="evName" value="${escapeHtml(e.name)}"><label>描述</label><textarea id="evDesc">${escapeHtml(e.desc)}</textarea><label>类型</label><select id="evType"><option value="bonus" ${e.type==='bonus'?'selected':''}>奖励 (+钱)</option><option value="penalty" ${e.type==='penalty'?'selected':''}>惩罚 (-钱)</option><option value="move" ${e.type==='move'?'selected':''}>移动</option><option value="jail" ${e.type==='jail'?'selected':''}>入狱</option></select><label id="evValLabel" style="${e.type==='jail'?'display:none':''}">${e.type==='move'?'步数 (正=前进,负=后退)':'金额'}</label><input id="evValue" type="number" value="${e.value}" style="${e.type==='jail'?'display:none':''}"><div class="btn-row"><button class="btn btn-outline" onclick="cancelEventEdit()">取消</button><button class="btn btn-primary" onclick="saveEventEdit(${idx})">保存</button></div>`;document.getElementById('evType').addEventListener('change',function(){const j=this.value==='jail';document.getElementById('evValue').style.display=j?'none':'';document.getElementById('evValLabel').style.display=j?'none':'';document.getElementById('evValLabel').textContent=this.value==='move'?'步数 (正=前进,负=后退)':'金额';});}
+function saveEventEdit(idx){events[idx].name=document.getElementById('evName').value;events[idx].desc=document.getElementById('evDesc').value;events[idx].type=document.getElementById('evType').value;events[idx].value=parseInt(document.getElementById('evValue').value)||0;saveEvents();restoreEventView();renderEventList();showToast('✅ 已更新');}
+function cancelEventEdit(){restoreEventView();renderEventList();}
+function deleteEvent(idx){events.splice(idx,1);saveEvents();renderEventList();showToast('🗑 已删除');}
+function resetEvents(){events=getDefaultEvents();saveEvents();renderEventList();showToast('🔄 已恢复默认');}
+
+function escapeHtml(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+
+['tileEditorOverlay','eventEditorOverlay','playerSetupOverlay'].forEach(id=>{document.getElementById(id).addEventListener('click',function(e){if(e.target===this){this.classList.remove('show');if(id==='tileEditorOverlay'){saveTiles();renderAll();}}});});
+
+// ═══════════════════════ INIT ═══════════════
+
+initGame();
+document.addEventListener('keydown',(e)=>{if((e.key==='Enter'||e.key===' ')&&!gameOver&&players[currentPlayerIdx]?.isHuman&&!pendingAction&&!document.querySelector('.modal-overlay.show')){e.preventDefault();rollDice();}});
+</script>
+</body>
+</html>
